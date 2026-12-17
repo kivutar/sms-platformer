@@ -35,6 +35,13 @@ struct player {
 
 char running[4] = {0, 1, 2, 1};
 
+int camera(int x) {
+	x -= 128;
+	if (x < 0) return 0;
+	if (x > 64*16 - 256) return 64*16 - 256;
+	return x;
+}
+
 char map_get(int x, int y) {
 	char t = map[((y>>4)<<6)+(x>>4)];
 	return t == 1 || t == 6 || t == 2;
@@ -45,13 +52,16 @@ void update_player(struct player *p) {
 	unsigned int keys_pressed = SMS_getKeysPressed();
 
 	if (keys & PORT_A_KEY_LEFT) {
-		p->xspeed = -32;
+		p->xspeed -= 4;
+		if (p->xspeed < -32) p->xspeed = -32;
 		p->direction = DIR_LEFT;
 	} else if (keys & PORT_A_KEY_RIGHT) {
-		p->xspeed = 32;
+		p->xspeed += 4;
+		if (p->xspeed > 32) p->xspeed = 32;
 		p->direction = DIR_RIGHT;
 	} else {
-		p->xspeed = 0;
+		if (p->xspeed > 0) p->xspeed -= 4;
+		if (p->xspeed < 0) p->xspeed += 4;
 		p->frame_t = 0;
 	}
 
@@ -60,13 +70,18 @@ void update_player(struct player *p) {
 	else
 		p->yspeed += 3;
 
-	if (p->yspeed > 0 && (map_get(p->x, p->y+16) || map_get(p->x+15, p->y+16))) {
+	if (p->yspeed < 0 && (map_get(p->x, p->y-1) || map_get(p->x+15, p->y-1))) {
+		p->yspeed = 0;
+		p->y = (p->y + 15)>>4<<4;
+	} else if (p->yspeed > 0 && (map_get(p->x, p->y+16) || map_get(p->x+15, p->y+16))) {
 		p->yspeed = 0;
 		p->y = p->y>>4<<4;
 	}
 
-	if ((p->xspeed < 0 && (map_get(p->x-1,  p->y) || map_get(p->x-1,  p->y+15)))
-	 || (p->xspeed > 0 && (map_get(p->x+16, p->y) || map_get(p->x+16, p->y+15)))) {
+	if (p->xspeed < 0 && (map_get(p->x-1, p->y) || map_get(p->x-1, p->y+15))) {
+		p->xspeed = 0;
+		p->x = (p->x + 15)>>4<<4;
+	} else if (p->xspeed > 0 && (map_get(p->x+16, p->y) || map_get(p->x+16, p->y+15))) {
 		p->xspeed = 0;
 		p->x = p->x>>4<<4;
 	}
@@ -86,22 +101,23 @@ void update_player(struct player *p) {
 	} else {
 		p->frame = 3;
 	}
+}
 
-	if (p->x >= 128) {
-		int scrollx = - p->old_x + 128;
-		if (p->x > p->old_x && scrollx % 8 == 0)
-			SMS_loadTileMapColumn((32 - scrollx / 8) % 32, 0, &map_tilemap_cmraw[(32 - scrollx / 8) * 48], 24);
-		else if (p->x < p->old_x && scrollx % 8 == 0)
-			SMS_loadTileMapColumn((-scrollx / 8) % 32, 0, &map_tilemap_cmraw[(-scrollx / 8) * 48], 24);
-		SMS_setBGScrollX(scrollx);
-	}
+void scroll(struct player *p) {
+	int cam = camera(p->x), old = camera(p->old_x);
+	int c = (cam + 255) / 8;
+	if (c > (old + 255) / 8)
+		SMS_loadTileMapColumn(c & 31, 0, &map_tilemap_cmraw[c * 48], 24);
+	c = (cam + 8) / 8;
+	if (c < (old + 8) / 8)
+		SMS_loadTileMapColumn(c & 31, 0, &map_tilemap_cmraw[c * 48], 24);
+	SMS_setBGScrollX(-cam);
 
 	p->old_x = p->x;
 }
 
 void draw_player(struct player *p) {
-	int x = p->x;
-	if (x > 128) x = 128;
+	int x = p->x - camera(p->x);
 	SMS_addTwoAdjoiningSprites(x, p->y  , 0 + p->frame*8 + p->direction*4);
 	SMS_addTwoAdjoiningSprites(x, p->y+8, 2 + p->frame*8 + p->direction*4);
 }
@@ -136,6 +152,7 @@ void main(void)
 
 	struct player p;
 	p.x = 8;
+	p.old_x = 8;
 	p.y = 16;
 	p.direction = DIR_RIGHT;
 	p.frame = 0;
@@ -151,6 +168,7 @@ void main(void)
 		draw_player(&p);
 
 		SMS_waitForVBlank();
+		scroll(&p);
 		SMS_copySpritestoSAT();
 
 		banjo_update();
