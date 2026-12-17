@@ -105,11 +105,11 @@ void update_player(struct player *p) {
 
 void scroll(struct player *p) {
 	int cam = camera(p->x), old = camera(p->old_x);
-	int c = (cam + 255) / 8;
-	if (c > (old + 255) / 8)
+	int c = (cam + 255) >> 3;
+	if (c > (old + 255) >> 3)
 		SMS_loadTileMapColumn(c & 31, 0, &map_tilemap_cmraw[c * 48], 24);
-	c = (cam + 8) / 8;
-	if (c < (old + 8) / 8)
+	c = (cam + 8) >> 3;
+	if (c < (old + 8) >> 3)
 		SMS_loadTileMapColumn(c & 31, 0, &map_tilemap_cmraw[c * 48], 24);
 	SMS_setBGScrollX(-cam);
 
