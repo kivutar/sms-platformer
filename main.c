@@ -25,7 +25,7 @@ char map[12*64] = {
 struct player {
 	int x;
 	int y;
-	int old_x;
+	int cam, oldcam;
 	int xspeed;
 	int yspeed;
 	unsigned char direction;
@@ -101,10 +101,13 @@ void update_player(struct player *p) {
 	} else {
 		p->frame = 3;
 	}
+
+	p->oldcam = p->cam;
+	p->cam = camera(p->x);
 }
 
 void scroll(struct player *p) {
-	int cam = camera(p->x), old = camera(p->old_x);
+	int cam = p->cam, old = p->oldcam;
 	int c = (cam + 255) >> 3;
 	if (c > (old + 255) >> 3)
 		SMS_loadTileMapColumn(c & 31, 0, &map_tilemap_cmraw[c * 48], 24);
@@ -112,12 +115,10 @@ void scroll(struct player *p) {
 	if (c < (old + 8) >> 3)
 		SMS_loadTileMapColumn(c & 31, 0, &map_tilemap_cmraw[c * 48], 24);
 	SMS_setBGScrollX(-cam);
-
-	p->old_x = p->x;
 }
 
 void draw_player(struct player *p) {
-	int x = p->x - camera(p->x);
+	int x = p->x - p->cam;
 	SMS_addTwoAdjoiningSprites(x, p->y  , 0 + p->frame*8 + p->direction*4);
 	SMS_addTwoAdjoiningSprites(x, p->y+8, 2 + p->frame*8 + p->direction*4);
 }
@@ -152,7 +153,8 @@ void main(void)
 
 	struct player p;
 	p.x = 8;
-	p.old_x = 8;
+	p.cam = 0;
+	p.oldcam = 0;
 	p.y = 16;
 	p.direction = DIR_RIGHT;
 	p.frame = 0;
