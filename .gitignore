@@ -7,3 +7,4 @@
 *.ihx
 *.lk
 *.sms
+!tmx/*.map
