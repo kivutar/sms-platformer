@@ -17,6 +17,15 @@ $TARG:	$OFILES
 %.$O:	%.c $HFILES
 	$CC $stem.c
 
+assets/turnip.bin:	bmp/turnip.img assets/turnip_spr_pal.bin
+	img2tiles -f 16x16 -p assets/turnip_spr_pal.bin bmp/turnip.img >$target
+
+assets/map_tiles.bin assets/map_tilemap.cmraw:	tmx/map.img assets/map_pal.bin
+	img2tiles -p assets/map_pal.bin -n assets/map_tilemap.cmraw -c tmx/map.img >assets/map_tiles.bin
+
+bank2.c bank2.h:	assets/turnip.bin assets/turnip_spr_pal.bin assets/map_tiles.bin assets/map_tilemap.cmraw assets/map_pal.bin
+	folder2c assets bank2 2
+
 run:V:	$TARG
 	games/sms -a $TARG
 
