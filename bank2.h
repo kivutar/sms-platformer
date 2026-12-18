@@ -1,3 +1,6 @@
+extern const unsigned char	map_collision_bin[768];
+#define				map_collision_bin_size 768
+#define				map_collision_bin_bank 2
 extern const unsigned char	map_pal_bin[12];
 #define				map_pal_bin_size 12
 #define				map_pal_bin_bank 2
