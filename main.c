@@ -151,7 +151,7 @@ void main(void)
 	load_flipped_tiles(turnip_bin, 256+16, 16);
 	SMS_loadSpritePalette(turnip_spr_pal_bin);
 
-	SMS_loadPSGaidencompressedTiles(map_psgcompr, 0);
+	SMS_loadTiles(map_tiles_bin, 0, map_tiles_bin_size);
 	SMS_loadBGPalette(map_pal_bin);
 	SMS_setBackdropColor(1);
 
