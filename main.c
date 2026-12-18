@@ -119,8 +119,23 @@ void scroll(struct player *p) {
 
 void draw_player(struct player *p) {
 	int x = p->x - p->cam;
-	SMS_addTwoAdjoiningSprites(x, p->y  , 0 + p->frame*8 + p->direction*4);
-	SMS_addTwoAdjoiningSprites(x, p->y+8, 2 + p->frame*8 + p->direction*4);
+	SMS_addTwoAdjoiningSprites(x, p->y  , 0 + p->direction*16 + p->frame*4);
+	SMS_addTwoAdjoiningSprites(x, p->y+8, 2 + p->direction*16 + p->frame*4);
+}
+
+void load_flipped_tiles(const unsigned char *src, unsigned int tile, unsigned char n) {
+	unsigned char buf[32];
+	for (unsigned char t = 0; t < n; t++) {
+		for (unsigned char i = 0; i < 32; i++) {
+			unsigned char b = src[((t ^ 1) << 5) + i], r = 0;
+			for (unsigned char k = 0; k < 8; k++) {
+				r = r << 1 | (b & 1);
+				b >>= 1;
+			}
+			buf[i] = r;
+		}
+		SMS_loadTiles(buf, tile + t, 32);
+	}
 }
 
 void main(void)
@@ -132,14 +147,8 @@ void main(void)
 	banjo_init(MODE_SN);
 	banjo_set_song_table(song_table_sn);
 
-	SMS_loadPSGaidencompressedTiles(turnip_spr0_left_psgcompr,  256);
-	SMS_loadPSGaidencompressedTiles(turnip_spr0_right_psgcompr, 256+4);
-	SMS_loadPSGaidencompressedTiles(turnip_spr1_left_psgcompr,  256+8);
-	SMS_loadPSGaidencompressedTiles(turnip_spr1_right_psgcompr, 256+12);
-	SMS_loadPSGaidencompressedTiles(turnip_spr2_left_psgcompr,  256+16);
-	SMS_loadPSGaidencompressedTiles(turnip_spr2_right_psgcompr, 256+20);
-	SMS_loadPSGaidencompressedTiles(turnip_spr3_left_psgcompr,  256+24);
-	SMS_loadPSGaidencompressedTiles(turnip_spr3_right_psgcompr, 256+28);
+	SMS_loadTiles(turnip_bin, 256, turnip_bin_size);
+	load_flipped_tiles(turnip_bin, 256+16, 16);
 	SMS_loadSpritePalette(turnip_spr_pal_bin);
 
 	SMS_loadPSGaidencompressedTiles(map_psgcompr, 0);
