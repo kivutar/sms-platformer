@@ -1,5 +1,6 @@
-#include "SMSlib.h"
-#include "banjo.h"
+#include <u.h>
+#include <sms.h>
+#include <banjo.h>
 
 #include "bank2.h"
 #include "song_table.h"
